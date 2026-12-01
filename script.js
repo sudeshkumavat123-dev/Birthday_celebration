@@ -4,10 +4,17 @@
    Made with love by Sudesh ❤️
 ========================================== */
 
+
+/* ALL SCREEN ELEMENTS */
+
 const welcomeScreen = document.getElementById("welcomeScreen");
+const fireworksScreen = document.getElementById("fireworksScreen");
 const celebrationScreen = document.getElementById("celebrationScreen");
 const cakeScreen = document.getElementById("cakeScreen");
 const surpriseScreen = document.getElementById("surpriseScreen");
+
+const fireworksCanvas = document.getElementById("fireworksCanvas");
+const fireworksTitle = document.getElementById("fireworksTitle");
 
 const startBtn = document.getElementById("startBtn");
 const cakeBtn = document.getElementById("cakeBtn");
@@ -35,6 +42,10 @@ function showScreen(screen) {
     document.querySelectorAll(".screen").forEach(function(item) {
         item.classList.remove("active");
     });
+
+    if (fireworksScreen) {
+        fireworksScreen.classList.remove("active");
+    }
 
     screen.classList.add("active");
 
@@ -113,7 +124,7 @@ async function playMusic() {
 
         console.error("Music error:", error);
 
-        alert("Please check your music/birthday.mp3 file.");
+        alert("Please check your birthday.mp3 file.");
 
     }
 
@@ -139,15 +150,251 @@ birthdayMusic.addEventListener("play", function() {
 });
 
 
-/* WELCOME */
+/* ==========================================
+   CINEMATIC FIREWORKS SHOW 🎆
+========================================== */
 
-startBtn.addEventListener("click", function() {
+let fireworksAnimationId = null;
+let fireworksResizeHandler = null;
+
+function startFireworksShow() {
+
+    return new Promise(function(resolve) {
+
+        const canvas = fireworksCanvas;
+        const ctx = canvas.getContext("2d");
+
+        let particles = [];
+        let stars = [];
+        let lastLaunch = 0;
+
+        const duration = 7500;
+        const startTime = performance.now();
+
+        const colors = [
+            "#ff83c8",
+            "#c69aff",
+            "#ffd76a",
+            "#ffffff",
+            "#ff65a8",
+            "#a9e7ff"
+        ];
+
+        fireworksTitle.classList.remove("show");
+
+        function resizeCanvas() {
+
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+            canvas.width = window.innerWidth * dpr;
+            canvas.height = window.innerHeight * dpr;
+
+            canvas.style.width = window.innerWidth + "px";
+            canvas.style.height = window.innerHeight + "px";
+
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            stars = [];
+
+            for (let i = 0; i < 100; i++) {
+
+                stars.push({
+                    x: Math.random() * window.innerWidth,
+                    y: Math.random() * window.innerHeight,
+                    size: Math.random() * 2 + 0.5
+                });
+
+            }
+
+        }
+
+        resizeCanvas();
+
+        fireworksResizeHandler = resizeCanvas;
+
+        window.addEventListener("resize", fireworksResizeHandler);
+
+        function launchFirework() {
+
+            const x = Math.random() * window.innerWidth;
+            const y = Math.random() * window.innerHeight * 0.55 + 40;
+
+            const color = colors[
+                Math.floor(Math.random() * colors.length)
+            ];
+
+            const count = 65;
+
+            for (let i = 0; i < count; i++) {
+
+                const angle = (Math.PI * 2 * i) / count;
+                const speed = Math.random() * 4 + 1.5;
+
+                particles.push({
+
+                    x: x,
+                    y: y,
+
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+
+                    alpha: 1,
+                    size: Math.random() * 2.5 + 1,
+                    color: color
+
+                });
+
+            }
+
+        }
+
+        function animate(timestamp) {
+
+            const elapsed = timestamp - startTime;
+
+            ctx.clearRect(
+                0,
+                0,
+                window.innerWidth,
+                window.innerHeight
+            );
+
+            // TWINKLING STARS
+
+            stars.forEach(function(star) {
+
+                ctx.beginPath();
+
+                ctx.arc(
+                    star.x,
+                    star.y,
+                    star.size,
+                    0,
+                    Math.PI * 2
+                );
+
+                ctx.fillStyle =
+                    "rgba(255,255,255," +
+                    (0.3 + Math.random() * 0.7) + ")";
+
+                ctx.fill();
+
+            });
+
+            // FIREWORKS LAUNCH
+
+            if (timestamp - lastLaunch > 550 && elapsed < 6500) {
+
+                launchFirework();
+
+                lastLaunch = timestamp;
+
+            }
+
+            // PARTICLE ANIMATION
+
+            particles.forEach(function(particle) {
+
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+
+                particle.vy += 0.025;
+                particle.alpha -= 0.009;
+
+                ctx.globalAlpha = Math.max(0, particle.alpha);
+
+                ctx.beginPath();
+
+                ctx.arc(
+                    particle.x,
+                    particle.y,
+                    particle.size,
+                    0,
+                    Math.PI * 2
+                );
+
+                ctx.fillStyle = particle.color;
+
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = particle.color;
+
+                ctx.fill();
+
+            });
+
+            ctx.globalAlpha = 1;
+            ctx.shadowBlur = 0;
+
+            particles = particles.filter(function(particle) {
+                return particle.alpha > 0;
+            });
+
+            // BIRTHDAY TITLE REVEAL
+
+            if (elapsed > 4500 && !fireworksTitle.classList.contains("show")) {
+
+                fireworksTitle.classList.add("show");
+
+            }
+
+            if (elapsed < duration) {
+
+                fireworksAnimationId = requestAnimationFrame(animate);
+
+            } else {
+
+                finishFireworks();
+
+            }
+
+        }
+
+        function finishFireworks() {
+
+            cancelAnimationFrame(fireworksAnimationId);
+
+            fireworksAnimationId = null;
+
+            window.removeEventListener("resize", fireworksResizeHandler);
+
+            fireworksResizeHandler = null;
+
+            setTimeout(function() {
+
+                showScreen(celebrationScreen);
+
+                createConfetti(80);
+
+                resolve();
+
+            }, 1200);
+
+        }
+
+        fireworksAnimationId = requestAnimationFrame(animate);
+
+    });
+
+}
+
+
+/* ==========================================
+   WELCOME → FIREWORKS → CELEBRATION
+========================================== */
+
+let birthdayStarted = false;
+
+startBtn.addEventListener("click", async function() {
+
+    if (birthdayStarted) return;
+
+    birthdayStarted = true;
 
     playMusic();
 
-    showScreen(celebrationScreen);
+    showScreen(fireworksScreen);
 
-    createConfetti(35);
+    await startFireworksShow();
 
 });
 
