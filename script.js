@@ -4,8 +4,7 @@
    Made with love by Sudesh ❤️
 ========================================== */
 
-
-/* ALL SCREEN ELEMENTS */
+/* ELEMENTS */
 
 const welcomeScreen = document.getElementById("welcomeScreen");
 const fireworksScreen = document.getElementById("fireworksScreen");
@@ -35,9 +34,10 @@ const giftClickText = document.getElementById("giftClickText");
 const finalMessage = document.getElementById("finalMessage");
 
 
-/* SCREEN TRANSITION */
+/* SCREEN TRANSITIONS */
 
 function showScreen(screen) {
+    if (!screen) return;
 
     document.querySelectorAll(".screen").forEach(function(item) {
         item.classList.remove("active");
@@ -53,7 +53,6 @@ function showScreen(screen) {
         top: 0,
         behavior: "smooth"
     });
-
 }
 
 
@@ -66,30 +65,23 @@ const decorationItems = [
 ];
 
 function createFloatingDecoration() {
+    if (!decorations) return;
 
     const item = document.createElement("div");
 
     item.className = "decoration";
-
     item.textContent =
-        decorationItems[
-            Math.floor(Math.random() * decorationItems.length)
-        ];
+        decorationItems[Math.floor(Math.random() * decorationItems.length)];
 
     item.style.left = Math.random() * 100 + "%";
-
-    item.style.animationDuration =
-        (Math.random() * 7 + 7) + "s";
-
-    item.style.fontSize =
-        (Math.random() * 20 + 18) + "px";
+    item.style.animationDuration = (Math.random() * 7 + 7) + "s";
+    item.style.fontSize = (Math.random() * 20 + 18) + "px";
 
     decorations.appendChild(item);
 
     setTimeout(function() {
         item.remove();
     }, 15000);
-
 }
 
 for (let i = 0; i < 15; i++) {
@@ -102,52 +94,59 @@ setInterval(createFloatingDecoration, 700);
 /* MUSIC CONTROL */
 
 function updateMusicButton(playing) {
+    if (!musicBtn) return;
 
-    musicBtn.textContent =
-        playing ? "♫ Music On" : "♫ Music Off";
+    musicBtn.textContent = playing ? "♫ Music On" : "♫ Music Off";
 
     musicBtn.classList.toggle("music-on", playing);
 
+    musicBtn.setAttribute(
+        "aria-label",
+        playing ? "Turn birthday music off" : "Turn birthday music on"
+    );
 }
 
 async function playMusic() {
+    if (!birthdayMusic) return false;
 
     try {
-
         await birthdayMusic.play();
-
         updateMusicButton(true);
-
+        return true;
     } catch (error) {
-
         updateMusicButton(false);
-
-        console.error("Music error:", error);
-
-        alert("Please check your birthday.mp3 file.");
-
+        console.warn("Music could not be played:", error);
+        return false;
     }
-
 }
 
-musicBtn.addEventListener("click", function() {
+if (musicBtn && birthdayMusic) {
+    musicBtn.addEventListener("click", async function() {
+        if (birthdayMusic.paused) {
+            const played = await playMusic();
 
-    if (birthdayMusic.paused) {
-        playMusic();
-    } else {
-        birthdayMusic.pause();
+            if (!played) {
+                musicBtn.title = "Check that birthday.mp3 is in the website folder.";
+            }
+        } else {
+            birthdayMusic.pause();
+            updateMusicButton(false);
+        }
+    });
+
+    birthdayMusic.addEventListener("pause", function() {
         updateMusicButton(false);
-    }
+    });
 
-});
+    birthdayMusic.addEventListener("play", function() {
+        updateMusicButton(true);
+    });
 
-birthdayMusic.addEventListener("pause", function() {
-    updateMusicButton(false);
-});
-
-birthdayMusic.addEventListener("play", function() {
-    updateMusicButton(true);
-});
+    birthdayMusic.addEventListener("error", function() {
+        updateMusicButton(false);
+        console.warn("Could not load birthday.mp3. Check its file location.");
+    });
+}
 
 
 /* ==========================================
@@ -158,11 +157,23 @@ let fireworksAnimationId = null;
 let fireworksResizeHandler = null;
 
 function startFireworksShow() {
-
     return new Promise(function(resolve) {
+        if (!fireworksCanvas || !fireworksTitle) {
+            showScreen(celebrationScreen);
+            createConfetti(80);
+            resolve();
+            return;
+        }
 
         const canvas = fireworksCanvas;
         const ctx = canvas.getContext("2d");
+
+        if (!ctx) {
+            showScreen(celebrationScreen);
+            createConfetti(80);
+            resolve();
+            return;
+        }
 
         let particles = [];
         let stars = [];
@@ -183,7 +194,6 @@ function startFireworksShow() {
         fireworksTitle.classList.remove("show");
 
         function resizeCanvas() {
-
             const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
             canvas.width = window.innerWidth * dpr;
@@ -197,25 +207,20 @@ function startFireworksShow() {
             stars = [];
 
             for (let i = 0; i < 100; i++) {
-
                 stars.push({
                     x: Math.random() * window.innerWidth,
                     y: Math.random() * window.innerHeight,
                     size: Math.random() * 2 + 0.5
                 });
-
             }
-
         }
 
         resizeCanvas();
 
         fireworksResizeHandler = resizeCanvas;
-
         window.addEventListener("resize", fireworksResizeHandler);
 
         function launchFirework() {
-
             const x = Math.random() * window.innerWidth;
             const y = Math.random() * window.innerHeight * 0.55 + 40;
 
@@ -226,30 +231,22 @@ function startFireworksShow() {
             const count = 65;
 
             for (let i = 0; i < count; i++) {
-
                 const angle = (Math.PI * 2 * i) / count;
                 const speed = Math.random() * 4 + 1.5;
 
                 particles.push({
-
                     x: x,
                     y: y,
-
                     vx: Math.cos(angle) * speed,
                     vy: Math.sin(angle) * speed,
-
                     alpha: 1,
                     size: Math.random() * 2.5 + 1,
                     color: color
-
                 });
-
             }
-
         }
 
         function animate(timestamp) {
-
             const elapsed = timestamp - startTime;
 
             ctx.clearRect(
@@ -259,10 +256,9 @@ function startFireworksShow() {
                 window.innerHeight
             );
 
-            // TWINKLING STARS
+            /* TWINKLING STARS */
 
             stars.forEach(function(star) {
-
                 ctx.beginPath();
 
                 ctx.arc(
@@ -278,23 +274,18 @@ function startFireworksShow() {
                     (0.3 + Math.random() * 0.7) + ")";
 
                 ctx.fill();
-
             });
 
-            // FIREWORKS LAUNCH
+            /* FIREWORKS LAUNCH */
 
             if (timestamp - lastLaunch > 550 && elapsed < 6500) {
-
                 launchFirework();
-
                 lastLaunch = timestamp;
-
             }
 
-            // PARTICLE ANIMATION
+            /* PARTICLE ANIMATION */
 
             particles.forEach(function(particle) {
-
                 particle.x += particle.vx;
                 particle.y += particle.vy;
 
@@ -314,12 +305,10 @@ function startFireworksShow() {
                 );
 
                 ctx.fillStyle = particle.color;
-
                 ctx.shadowBlur = 15;
                 ctx.shadowColor = particle.color;
 
                 ctx.fill();
-
             });
 
             ctx.globalAlpha = 1;
@@ -329,170 +318,145 @@ function startFireworksShow() {
                 return particle.alpha > 0;
             });
 
-            // BIRTHDAY TITLE REVEAL
+            /* BIRTHDAY TITLE REVEAL */
 
             if (elapsed > 4500 && !fireworksTitle.classList.contains("show")) {
-
                 fireworksTitle.classList.add("show");
-
             }
 
             if (elapsed < duration) {
-
                 fireworksAnimationId = requestAnimationFrame(animate);
-
             } else {
-
                 finishFireworks();
-
             }
-
         }
 
         function finishFireworks() {
+            if (fireworksAnimationId !== null) {
+                cancelAnimationFrame(fireworksAnimationId);
+                fireworksAnimationId = null;
+            }
 
-            cancelAnimationFrame(fireworksAnimationId);
-
-            fireworksAnimationId = null;
-
-            window.removeEventListener("resize", fireworksResizeHandler);
-
-            fireworksResizeHandler = null;
+            if (fireworksResizeHandler) {
+                window.removeEventListener("resize", fireworksResizeHandler);
+                fireworksResizeHandler = null;
+            }
 
             setTimeout(function() {
-
                 showScreen(celebrationScreen);
-
                 createConfetti(80);
-
                 resolve();
-
             }, 1200);
-
         }
 
         fireworksAnimationId = requestAnimationFrame(animate);
-
     });
-
 }
 
 
-/* ==========================================
-   WELCOME → FIREWORKS → CELEBRATION
-========================================== */
+/* WELCOME → FIREWORKS → CELEBRATION */
 
 let birthdayStarted = false;
 
-startBtn.addEventListener("click", async function() {
+if (startBtn) {
+    startBtn.addEventListener("click", async function() {
+        if (birthdayStarted) return;
 
-    if (birthdayStarted) return;
+        birthdayStarted = true;
+        startBtn.disabled = true;
+        startBtn.textContent = "Get Ready for the Magic... ✨";
 
-    birthdayStarted = true;
+        // Music begins after the user's button click.
+        playMusic();
 
-    playMusic();
-
-    showScreen(fireworksScreen);
-
-    await startFireworksShow();
-
-});
+        showScreen(fireworksScreen);
+        await startFireworksShow();
+    });
+}
 
 
-/* CAKE SCREEN */
+/* CELEBRATION → CAKE */
 
-cakeBtn.addEventListener("click", function() {
+if (cakeBtn) {
+    cakeBtn.addEventListener("click", function() {
+        showScreen(cakeScreen);
 
-    showScreen(cakeScreen);
-
-    cakeInstruction.textContent =
-        "Close your eyes, make a beautiful wish and get ready! 💗";
-
-});
+        cakeInstruction.textContent =
+            "Close your eyes, make a beautiful wish and get ready! 💗";
+    });
+}
 
 
 /* BLOW CANDLES */
 
 let candlesBlown = false;
 
-blowBtn.addEventListener("click", function() {
+if (blowBtn) {
+    blowBtn.addEventListener("click", function() {
+        if (candlesBlown) return;
 
-    if (candlesBlown) return;
+        const flames = document.querySelectorAll(".flame");
 
-    const flames = document.querySelectorAll(".flame");
+        flames.forEach(function(flame, index) {
+            setTimeout(function() {
+                flame.style.opacity = "0";
+                flame.style.transform = "translateY(-20px) scale(0)";
+            }, index * 250);
+        });
 
-    flames.forEach(function(flame, index) {
-
-        setTimeout(function() {
-
-            flame.style.opacity = "0";
-            flame.style.transform = "translateY(-20px) scale(0)";
-
-        }, index * 250);
-
-    });
-
-    candlesBlown = true;
-
-    blowBtn.disabled = true;
-
-    cakeInstruction.textContent =
-        "Your beautiful wish is on its way, Princess! 💜";
-
-    cakeStatus.textContent =
-        "Yayyy! You made your wish! ✨";
-
-    createConfetti(40);
-
-    setTimeout(function() {
-
-        cutBtn.disabled = false;
+        candlesBlown = true;
+        blowBtn.disabled = true;
 
         cakeInstruction.textContent =
-            "Now it's time to cut your birthday cake! 🎂";
+            "Your beautiful wish is on its way, Princess! 💜";
 
-    }, 1500);
+        cakeStatus.textContent =
+            "Yayyy! You made your wish! ✨";
 
-});
+        createConfetti(40);
+
+        setTimeout(function() {
+            cutBtn.disabled = false;
+
+            cakeInstruction.textContent =
+                "Now it's time to cut your birthday cake! 🎂";
+        }, 1500);
+    });
+}
 
 
-/* CUT CAKE */
+/* CUT CAKE → SURPRISE */
 
-cutBtn.addEventListener("click", function() {
+if (cutBtn) {
+    cutBtn.addEventListener("click", function() {
+        if (!candlesBlown || cutBtn.disabled) return;
 
-    if (!candlesBlown) return;
+        cutBtn.disabled = true;
 
-    cutBtn.disabled = true;
+        cakeContainer.classList.add("cake-cut");
 
-    cakeContainer.classList.add("cake-cut");
+        cakeStatus.textContent =
+            "Happy Birthday Princess Prajuu! 🎂💗";
 
-    cakeStatus.textContent =
-        "Happy Birthday Princess Prajuu! 🎂💗";
-
-    cakeInstruction.textContent =
-        "This beautiful celebration is all yours! 👑";
-
-    createConfetti(100);
-
-    createFloatingBalloons(15);
-
-    setTimeout(function() {
-
-        showScreen(surpriseScreen);
+        cakeInstruction.textContent =
+            "This beautiful celebration is all yours! 👑";
 
         createConfetti(100);
-
         createFloatingBalloons(15);
 
-    }, 2300);
+        setTimeout(function() {
+            showScreen(surpriseScreen);
 
-});
+            createConfetti(100);
+            createFloatingBalloons(15);
+        }, 2300);
+    });
+}
 
 
 /* CONFETTI EFFECT */
 
 function createConfetti(amount) {
-
     const colors = [
         "#ff9ec5",
         "#c59bff",
@@ -502,11 +466,9 @@ function createConfetti(amount) {
     ];
 
     for (let i = 0; i < amount; i++) {
-
         const piece = document.createElement("div");
 
         piece.className = "confetti";
-
         piece.style.left = Math.random() * 100 + "vw";
 
         piece.style.width =
@@ -529,59 +491,43 @@ function createConfetti(amount) {
         setTimeout(function() {
             piece.remove();
         }, 4500);
-
     }
-
 }
 
 
 /* FLOATING BALLOONS */
 
 function createFloatingBalloons(amount) {
-
     const balloonItems = ["🎈", "🎀", "💗", "💜"];
 
     for (let i = 0; i < amount; i++) {
-
         const balloon = document.createElement("div");
 
         balloon.textContent =
-            balloonItems[
-                Math.floor(Math.random() * balloonItems.length)
-            ];
+            balloonItems[Math.floor(Math.random() * balloonItems.length)];
 
         balloon.style.position = "fixed";
-
         balloon.style.left = Math.random() * 100 + "vw";
-
         balloon.style.bottom = "-70px";
-
         balloon.style.fontSize = "35px";
-
         balloon.style.zIndex = "99999";
-
         balloon.style.pointerEvents = "none";
-
         balloon.style.transition =
             "transform 5s linear, opacity 5s";
 
         document.body.appendChild(balloon);
 
         requestAnimationFrame(function() {
-
             balloon.style.transform =
                 "translateY(-" + (window.innerHeight + 150) + "px)";
 
             balloon.style.opacity = "0";
-
         });
 
         setTimeout(function() {
             balloon.remove();
         }, 5500);
-
     }
-
 }
 
 
@@ -589,45 +535,36 @@ function createFloatingBalloons(amount) {
 
 let giftOpened = false;
 
-giftBox.addEventListener("click", function() {
+if (giftBox) {
+    giftBox.addEventListener("click", function() {
+        if (giftOpened) return;
 
-    if (giftOpened) return;
+        giftOpened = true;
 
-    giftOpened = true;
-
-    giftBox.classList.add("opened");
-
-    giftClickText.textContent =
-        "A special surprise for our Princess! 💗";
-
-    createConfetti(80);
-
-    createFloatingBalloons(12);
-
-    setTimeout(function() {
-
-        finalMessage.classList.add("show");
+        giftBox.classList.add("opened");
+        giftBox.disabled = true;
 
         giftClickText.textContent =
-            "Your little surprise is finally here! ✨";
+            "A special surprise for our Princess! 💗";
 
-        createConfetti(100);
+        createConfetti(80);
+        createFloatingBalloons(12);
 
-    }, 1100);
+        setTimeout(function() {
+            finalMessage.classList.add("show");
 
-});
+            giftClickText.textContent =
+                "Your little surprise is finally here! ✨";
+
+            createConfetti(100);
+        }, 1100);
+    });
+}
 
 
 /* INITIAL SETUP */
 
-document.addEventListener("DOMContentLoaded", function() {
+showScreen(welcomeScreen);
+updateMusicButton(false);
 
-    showScreen(welcomeScreen);
-
-    updateMusicButton(false);
-
-    console.log(
-        "Princess Prajuu's Birthday World is ready! 💗"
-    );
-
-});
+console.log("Princess Prajuu's Birthday World is ready! 💗");
